@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Benefix Admin</title>
+<style>
+:root{--bg:#f4f7f5;--surf:#fff;--ink:#10261c;--mute:#66786f;--line:#e1e9e4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1511;--surf:#16211b;--ink:#eaf3ee;--mute:#93a89c;--line:#25352c;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS",Verdana,sans-serif}
+.w{max-width:820px;margin:0 auto;padding:16px 16px 60px}
+.hide{display:none!important}
+h2,h3{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.top b{font-size:20px}
+.note{color:var(--mute);font-size:13px;line-height:1.5}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
+.tabs button{flex:none;border:1px solid var(--line);border-radius:99px;padding:9px 14px;font:inherit;font-weight:700;font-size:13px;background:var(--surf);color:var(--mute);cursor:pointer}
+.tabs button.on{background:#0b8a18;color:#fff;border-color:#0b8a18}
+.c{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.r1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.r1 b{font-size:16px}
+.mt{color:var(--mute);font-size:13px;margin:4px 0 8px;overflow-wrap:anywhere;line-height:1.5}
+.c img.sh{max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line);margin:4px 0 8px;display:block}
+.pill{display:inline-block;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.pend{background:#fff3c4;color:#7a5a00}.ok{background:#dff5e5;color:#0b6b1f}.bad{background:#fde8e8;color:#b42318}
+.aa{display:flex;gap:8px;margin-top:6px}
+.aa button,.btn{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;background:#0b8a18;color:#fff}
+.aa button{flex:1}
+.aa .no,.btn.no{background:#fde8e8;color:#b42318}
+.btn.gr{background:var(--line);color:var(--ink)}
+.btn:disabled,.aa button:disabled{opacity:.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats div{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stats b{display:block;font-size:22px}.stats small{color:var(--mute);font-size:12px}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+input,textarea,select{width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:90px;resize:vertical}
+input[type=checkbox]{width:auto}
+.err{color:#b42318;font-size:13px;min-height:18px;margin-top:6px}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+.pv{max-width:100%;max-height:200px;border-radius:12px;border:1px solid var(--line);margin:6px 0;display:block}
+</style>
+</head>
+<body>
+<div class="w" id="gate">
+  <div class="top"><b>Benefix Admin</b></div>
+  <div class="c">
+    <h3>Admin login</h3>
+    <label for="g-em">Email</label><input id="g-em" type="email" autocomplete="username">
+    <label for="g-pw">Password</label><input id="g-pw" type="password" autocomplete="current-password">
+    <div class="err" id="g-er"></div>
+    <button class="btn" id="g-go" style="width:100%;margin-top:8px">Log in</button>
+  </div>
+</div>
+<div class="w hide" id="main">
+  <div class="top"><b>Benefix Admin</b><button class="btn gr" id="out">Log out</button></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="pane"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+var sb=window.supabase.createClient("https://ujocqjwzcrjregrxcgty.supabase.co","sb_publishable_-CB6Q1sXUSVgD53JRVwyIg_i2Q9btsI");
+var tab="ov",ME=null;
+function $(i){return document.getElementById(i)}
+function N(x){return "₦"+Number(x).toLocaleString("en-NG")}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function fmt(t){var d=new Date(t),h=d.getHours(),m=("0"+d.getMinutes()).slice(-2);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+", "+(h%12||12)+":"+m+(h<12?"am":"pm")}
+function say(e){return e&&e.message?e.message:String(e)}
+function shrink(f,max){return new Promise(function(ok,no){var r=new FileReader();r.onerror=no;r.onload=function(){var i=new Image();i.onerror=no;i.onload=function(){var s=Math.min(1,(max||1000)/Math.max(i.width,i.height)),k=document.createElement("canvas");k.width=Math.round(i.width*s);k.height=Math.round(i.height*s);k.getContext("2d").drawImage(i,0,0,k.width,k.height);k.toBlob(function(b){ok(b)},"image/jpeg",.8)};i.src=r.result};r.readAsDataURL(f)})}
+function pill(s){var m={pending:["pend","Pending"],approved:["ok","Approved"],rejected:["bad","Rejected"],processing:["pend","Processing"],paid:["ok","Paid"]}[s]||["pend",s];return el("span","pill "+m[0],m[1])}
+function who(p){return p?p.full_name+" (@"+p.username+") · "+p.phone:"Unknown user"}
+
+$("g-go").onclick=async function(){
+  var er=$("g-er"),b=$("g-go");er.textContent="";b.disabled=true;
+  try{
+    var r=await sb.auth.signInWithPassword({email:$("g-em").value.trim().toLowerCase(),password:$("g-pw").value});
+    if(r.error){er.textContent="Wrong email or password.";return}
+    await boot();
+  }catch(e){er.textContent=say(e)}finally{b.disabled=false}
+};
+$("out").onclick=async function(){await sb.auth.signOut();ME=null;$("main").classList.add("hide");$("gate").classList.remove("hide")};
+async function boot(){
+  var s=(await sb.auth.getSession()).data.session;
+  if(!s){$("gate").classList.remove("hide");$("main").classList.add("hide");return}
+  var p=await sb.from("profiles").select("*").eq("id",s.user.id).single();
+  if(!p.data||!p.data.is_admin){await sb.auth.signOut();$("g-er").textContent="This account is not an admin.";$("gate").classList.remove("hide");$("main").classList.add("hide");return}
+  ME=p.data;$("gate").classList.add("hide");$("main").classList.remove("hide");draw();
+}
+async function draw(){
+  var t=$("tabs");t.innerHTML="";
+  [["ov","Overview"],["dp","Deposits"],["wd","Withdrawals"],["ps","Posts"],["tk","Tasks"],["pl","Plans"],["st","Settings"],["us","Users"]].forEach(function(x){
+    var b=el("button",tab===x[0]?"on":"",x[1]);b.onclick=function(){tab=x[0];draw()};t.appendChild(b);
+  });
+  var p=$("pane");p.innerHTML="";p.appendChild(el("p","note","Loading…"));
+  var box=document.createElement("div");
+  try{
+    if(tab==="ov")await ov(box);else if(tab==="dp")await dep(box);else if(tab==="wd")await wds(box);
+    else if(tab==="ps")await posts(box);else if(tab==="tk")await tasks(box);else if(tab==="pl")await plansTab(box);else if(tab==="st")await settingsTab(box);else await users(box);
+  }catch(e){box.appendChild(el("div","c",say(e)))}
+  p.innerHTML="";p.appendChild(box);
+}
+async function cnt(q){var r=await q;return r.count||0}
+async function ov(b){
+  var c=await Promise.all([
+    cnt(sb.from("profiles").select("id",{count:"exact",head:true})),
+    cnt(sb.from("profiles").select("id",{count:"exact",head:true}).eq("activated",true)),
+    cnt(sb.from("deposits").select("id",{count:"exact",head:true}).eq("status","pending")),
+    cnt(sb.from("withdrawals").select("id",{count:"exact",head:true}).eq("status","processing")),
+    cnt(sb.from("task_claims").select("id",{count:"exact",head:true}).eq("status","pending")),
+    cnt(sb.from("tasks").select("id",{count:"exact",head:true}).eq("active",true))
+  ]);
+  var g=el("div","stats");
+  [[c[0],"Users"],[c[1],"Activated"],[c[2],"Deposits waiting"],[c[3],"Withdrawals waiting"],[c[4],"Posts waiting"],[c[5],"Live tasks"]].forEach(function(x){var d=el("div");d.appendChild(el("b","",String(x[0])));d.appendChild(el("small","",x[1]));g.appendChild(d)});
+  b.appendChild(g);
+  b.appendChild(el("p","note","Signed in as "+ME.full_name+". Use the tabs above to review payments, pay withdrawals, approve posts and manage tasks."));
+}
+function card(a,right,meta){var c=el("div","c"),r=el("div","r1");r.appendChild(el("b","",a));r.appendChild(right);c.appendChild(r);c.appendChild(el("div","mt",meta));return c}
+async function shot(c,path){
+  var im=document.createElement("img");im.className="sh";im.alt="Submitted screenshot";c.appendChild(im);
+  var r=await sb.storage.from("proofs").createSignedUrl(path,600);
+  if(r.data)im.src=r.data.signedUrl;else im.remove();
+}
+function acts(c,y,fy,n,fn){
+  var d=el("div","aa"),a=el("button","",y),b=el("button","no",n);
+  a.onclick=async function(){a.disabled=b.disabled=true;await fy();draw()};
+  b.onclick=async function(){if(!confirm("Are you sure?"))return;a.disabled=b.disabled=true;await fn();draw()};
+  d.appendChild(a);d.appendChild(b);c.appendChild(d);
+}
+async function rpc(n,a){var r=await sb.rpc(n,a);if(r.error)alert(say(r.error))}
+async function dep(b){
+  var r=await sb.from("deposits").select("*,profiles(full_name,username,phone),plans(name)").order("created_at",{ascending:false}).limit(100);
+  var rows=(r.data||[]).sort(function(a,b){return (b.status==="pending")-(a.status==="pending")});
+  if(!rows.length)b.appendChild(el("div","c note","No deposits yet."));
+  rows.forEach(function(d){
+    var c=card((d.plans?d.plans.name+" · ":"")+N(d.amount)+".00",pill(d.status),who(d.profiles)+"\nSender: "+d.sender_name+" · "+fmt(d.created_at)+" · "+d.reference);
+    c.children[1].style.whiteSpace="pre-line";b.appendChild(c);shot(c,d.proof_path);
+    if(d.status==="pending")acts(c,"Approve and activate",function(){return rpc("admin_review_deposit",{p_id:d.id,p_approve:true})},"Reject",function(){return rpc("admin_review_deposit",{p_id:d.id,p_approve:false})});
+  });
+}
+async function wds(b){
+  var r=await sb.from("withdrawals").select("*,profiles(full_name,username,phone)").order("created_at",{ascending:false}).limit(100);
+  var rows=(r.data||[]).sort(function(a,b){return (b.status==="processing")-(a.status==="processing")});
+  if(!rows.length)b.appendChild(el("div","c note","No withdrawals yet."));
+  rows.forEach(function(w){
+    var c=card(N(w.amount)+".00 · "+(w.wallet==="sales"?"Sales":"Activity"),pill(w.status),who(w.profiles)+"\nPay to: "+w.bank_name+" · "+w.bank_account+" · "+w.account_name+"\n"+fmt(w.created_at)+" · "+w.reference);
+    c.children[1].style.whiteSpace="pre-line";b.appendChild(c);
+    if(w.status==="processing")acts(c,"Mark as paid",function(){return rpc("admin_review_withdrawal",{p_id:w.id,p_paid:true})},"Reject and refund",function(){return rpc("admin_review_withdrawal",{p_id:w.id,p_paid:false})});
+  });
+}
+async function posts(b){
+  var r=await sb.from("task_claims").select("*,profiles(full_name,username,phone),tasks(title,reward,kind)").order("created_at",{ascending:false}).limit(100);
+  var rows=(r.data||[]).filter(function(x){return x.tasks&&x.tasks.kind==="post"}).sort(function(a,b){return (b.status==="pending")-(a.status==="pending")});
+  if(!rows.length)b.appendChild(el("div","c note","No sponsored posts yet."));
+  rows.forEach(function(x){
+    var c=card(x.tasks.title+" · "+N(x.tasks.reward),pill(x.status),who(x.profiles)+"\n"+fmt(x.created_at));
+    c.children[1].style.whiteSpace="pre-line";b.appendChild(c);if(x.proof_path)shot(c,x.proof_path);
+    if(x.status==="pending")acts(c,"Approve and pay",function(){return rpc("admin_review_claim",{p_id:x.id,p_approve:true})},"Reject",function(){return rpc("admin_review_claim",{p_id:x.id,p_approve:false})});
+  });
+}
+function fld(f,lab,val,type){
+  var l=el("label","",lab),i=document.createElement(type==="area"?"textarea":"input");
+  if(type==="number"){i.type="number";i.min="0"}i.value=val==null?"":val;f.appendChild(l);f.appendChild(i);return i;
+}
+function okUrl(u){return u===""||(u.indexOf("https://")===0&&u.indexOf(" ")<0)}
+function taskForm(t){
+  var isNew=!t,c=el("div","c");
+  c.appendChild(el("h3","",isNew?"Add a new task":t.title+" ("+t.kind+")"));
+  var kind=null;
+  if(isNew){c.appendChild(el("label","","Task type"));kind=document.createElement("select");[["channel","Daily channel (members join it; counts toward their daily earning)"],["link","Bonus link task (reward paid immediately)"],["post","Sponsored post (picture, write-up, screenshot)"]].forEach(function(o){var p=document.createElement("option");p.value=o[0];p.textContent=o[1];kind.appendChild(p)});c.appendChild(kind)}
+  var ti=fld(c,"Title",t&&t.title),rw=fld(c,"Reward (₦)",t?t.reward:100,"number"),ur=fld(c,"Link (starts with https://)",t&&t.url),ins=fld(c,"What should users do?",t&&t.instructions,"area"),cap=fld(c,"Write-up users copy (sponsored post only; use {link} for each user’s referral link)",t&&t.caption,"area"),so=fld(c,"Order (small numbers show first)",t?t.sort:100,"number");
+  var act=document.createElement("input");act.type="checkbox";act.checked=t?t.active:true;var al=el("label","","Live (visible to users) ");al.appendChild(act);c.appendChild(al);
+  var imgPath=t&&t.image_path||"",pv=document.createElement("img"),fi=document.createElement("input"),ub=el("button","btn gr","Upload picture");
+  var showImg=(!t||t.kind==="post");
+  if(showImg){
+    c.appendChild(el("label","","Picture users save and post (sponsored post)"));
+    pv.className="pv";if(imgPath)pv.src=sb.storage.from("task-images").getPublicUrl(imgPath).data.publicUrl;else pv.classList.add("hide");
+    fi.type="file";fi.accept="image/*";fi.className="hide";ub.type="button";ub.onclick=function(){fi.click()};
+    fi.onchange=async function(){
+      if(!fi.files[0])return;ub.textContent="Uploading…";
+      try{var b=await shrink(fi.files[0]),p="post-"+Date.now()+".jpg",r=await sb.storage.from("task-images").upload(p,b,{contentType:"image/jpeg"});if(r.error)throw r.error;imgPath=p;pv.src=sb.storage.from("task-images").getPublicUrl(p).data.publicUrl;pv.classList.remove("hide");ub.textContent="Picture uploaded. Tap Save."}
+      catch(e){alert(say(e));ub.textContent="Upload picture"}
+    };
+    c.appendChild(pv);c.appendChild(fi);c.appendChild(ub);
+  }
+  var er=el("div","err"),sv=el("button","btn",isNew?"Add task":"Save");sv.style.cssText="width:100%;margin-top:10px";
+  sv.onclick=async function(){
+    var u=ur.value.trim();er.textContent="";
+    if(ti.value.trim().length<3){er.textContent="Enter a task title.";return}
+    if(!okUrl(u)){er.textContent="The link must start with https://";return}
+    var k=isNew?kind.value:t.kind;
+    if((k==="link"||k==="channel")&&!u){er.textContent="A link task needs a link.";return}
+    var row={title:ti.value.trim(),reward:k==="channel"?0:Math.max(0,parseFloat(rw.value)||0),url:u||null,instructions:ins.value.trim()||null,caption:cap.value.trim()||null,sort:parseInt(so.value,10)||100,active:act.checked};
+    if(showImg)row.image_path=imgPath||null;
+    sv.disabled=true;
+    var r=isNew?await sb.from("tasks").insert(Object.assign({kind:k},row)):await sb.from("tasks").update(row).eq("id",t.id);
+    sv.disabled=false;if(r.error){er.textContent=say(r.error);return}
+    draw();
+  };
+  c.appendChild(er);c.appendChild(sv);
+  if(!isNew){var dl=el("button","btn no","Delete task");dl.style.cssText="width:100%;margin-top:8px";dl.onclick=async function(){if(!confirm("Delete this task and all its claims?"))return;var r=await sb.from("tasks").delete().eq("id",t.id);if(r.error)alert(say(r.error));draw()};c.appendChild(dl)}
+  return c;
+}
+async function tasks(b){
+  var r=await sb.from("tasks").select("*").order("sort");
+  b.appendChild(taskForm(null));
+  (r.data||[]).forEach(function(t){b.appendChild(taskForm(t))});
+}
+async function users(b){
+  var r=await sb.from("profiles").select("*").order("created_at",{ascending:false}).limit(300);
+  var q=document.createElement("input");q.placeholder="Search name, username, phone or email";q.style.marginBottom="10px";b.appendChild(q);
+  var box=document.createElement("div");b.appendChild(box);
+  function list(){
+    var s=q.value.trim().toLowerCase();box.innerHTML="";
+    (r.data||[]).filter(function(p){return !s||(p.full_name+p.username+p.phone+p.email).toLowerCase().indexOf(s)>=0}).forEach(function(p){
+      box.appendChild(card(p.full_name+" (@"+p.username+")",el("span","pill "+(p.activated?"ok":"pend"),p.activated?"Activated":"Not activated"),p.phone+" · "+p.email+"\nJoined "+fmt(p.created_at)+(p.invited_by?" · invited by @"+p.invited_by:"")+(p.bank_account?"\nBank: "+p.bank_name+" · "+p.bank_account+" · "+p.bank_account_name:"")));
+      box.lastChild.children[1].style.whiteSpace="pre-line";
+    });
+    if(!box.children.length)box.appendChild(el("div","c note","No users found."));
+  }
+  q.oninput=list;list();
+}
+function planForm(p){
+  var isNew=!p,c=el("div","c");c.appendChild(el("h3","",isNew?"Add a new plan":p.name));
+  var nm=fld(c,"Plan name",p&&p.name),pr=fld(c,"Price (₦)",p?p.price:"","number"),rf=fld(c,"Referral reward (₦)",p?p.referral_reward:"","number"),dr=fld(c,"Daily earning (₦)",p?p.daily_reward:"","number"),dt=fld(c,"Channels a member must join each day",p?p.daily_tasks:"","number"),so=fld(c,"Order (small numbers show first)",p?p.sort:100,"number");
+  var act=document.createElement("input");act.type="checkbox";act.checked=p?p.active:true;var al=el("label","","Live (visible to members) ");al.appendChild(act);c.appendChild(al);
+  var er=el("div","err"),sv=el("button","btn",isNew?"Add plan":"Save");sv.style.cssText="width:100%;margin-top:10px";
+  sv.onclick=async function(){
+    var row={name:nm.value.trim(),price:parseFloat(pr.value)||0,referral_reward:parseFloat(rf.value)||0,daily_reward:parseFloat(dr.value)||0,daily_tasks:parseInt(dt.value,10)||0,sort:parseInt(so.value,10)||100,active:act.checked};
+    er.textContent="";
+    if(row.name.length<2){er.textContent="Enter a plan name.";return}
+    if(row.price<1000){er.textContent="The price must be at least ₦1,000.";return}
+    if(row.daily_tasks<1){er.textContent="Members must join at least 1 channel a day.";return}
+    sv.disabled=true;var r=isNew?await sb.from("plans").insert(row):await sb.from("plans").update(row).eq("id",p.id);sv.disabled=false;
+    if(r.error){er.textContent=say(r.error);return}draw();
+  };
+  c.appendChild(er);c.appendChild(sv);return c;
+}
+async function plansTab(b){
+  var r=await sb.from("plans").select("*").order("sort");
+  b.appendChild(el("p","note","Change a plan, then tap Save. Untick Live to hide a plan from members instead of deleting it."));
+  (r.data||[]).forEach(function(p){b.appendChild(planForm(p))});b.appendChild(planForm(null));
+}
+var SKEYS=[["telegram_channel","Telegram channel link (join pop-up)"],["whatsapp_channel","WhatsApp channel link (join pop-up)"],["support_telegram","Customer service on Telegram (for example https://t.me/yourusername)"],["support_whatsapp","Customer service on WhatsApp (for example https://wa.me/2348012345678)"]];
+async function settingsTab(b){
+  var r=await sb.from("settings").select("*"),m={};(r.data||[]).forEach(function(x){m[x.key]=x.value});
+  var c=el("div","c"),ins={};c.appendChild(el("h3","","Links shown to members"));
+  SKEYS.forEach(function(k){ins[k[0]]=fld(c,k[1],m[k[0]]||"")});
+  var er=el("div","err"),sv=el("button","btn","Save");sv.style.cssText="width:100%;margin-top:10px";
+  sv.onclick=async function(){
+    er.textContent="";var rows=[];
+    for(var i=0;i<SKEYS.length;i++){var v=ins[SKEYS[i][0]].value.trim();if(!okUrl(v)){er.textContent="Every link must start with https:// or be left empty.";return}rows.push({key:SKEYS[i][0],value:v})}
+    sv.disabled=true;var u=await sb.from("settings").upsert(rows);sv.disabled=false;er.textContent=u.error?say(u.error):"Saved ✓";
+  };
+  c.appendChild(er);c.appendChild(sv);b.appendChild(c);
+  b.appendChild(el("p","note","For a WhatsApp number use https://wa.me/ followed by the number with the country code and no plus sign, for example https://wa.me/2348012345678."));
+}
+boot();
+</script>
+</body>
+</html>
